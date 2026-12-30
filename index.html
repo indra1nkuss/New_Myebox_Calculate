@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Analisa Daya MYeBOX</title>
+  <meta name="claude:search" content="Alat analisa data ukur power analyzer MYeBOX. Unggah CSV, lihat ringkasan 6 baris, evaluasi standar, dan grafik, lalu unduh laporan Excel.">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <link rel="stylesheet" href="src/styles/main.css">
+</head>
+<body>
+  <!-- ReactBits Interactive Background Layers -->
+  <div class="rb-bg-layer" aria-hidden="true"></div>
+  <canvas id="rb-aurora" aria-hidden="true"></canvas>
+  <canvas id="rb-particles" aria-hidden="true"></canvas>
+  <canvas id="rb-spark" aria-hidden="true"></canvas>
+
+  <header>
+    <span class="rb-badge">⚡ Power Quality &amp; Energy Analyzer</span>
+    <h1>⚡ Analisa Daya MYeBOX</h1>
+    <p>Ringkasan, evaluasi standar kelistrikan, dan grafik interaktif pengukuran trafo serta mesin dari file CSV.</p>
+    <svg viewBox="0 0 600 110" preserveAspectRatio="none" fill="none" stroke="#38bdf8" stroke-width="2.5" aria-hidden="true">
+      <path d="M0 55Q50 0 100 55T200 55T300 55T400 55T500 55T600 55"/>
+      <path opacity=".55" stroke="#c084fc" d="M0 75Q50 20 100 75T200 75T300 75T400 75T500 75T600 75"/>
+    </svg>
+  </header>
+
+  <main>
+    <!-- Initial 2-Choice Mode Selector -->
+    <section id="welcome" class="welcome-wrap">
+      <div class="welcome-title">
+        <h2>Pilih Sumber Data untuk Memulai</h2>
+        <p>Unggah file CSV hasil pengukuran MYeBOX atau jelajahi fitur aplikasi dengan data contoh.</p>
+      </div>
+      <div class="choice-grid">
+        <div id="btn-csv" class="choice-card" role="button" tabindex="0">
+          <div>
+            <div class="choice-icon">📂</div>
+            <h3>Import CSV</h3>
+            <p>Unggah atau seret (drag &amp; drop) file <code>.csv</code> / <code>.txt</code> dari alat ukur MYeBOX Anda untuk analisa lengkap.</p>
+          </div>
+          <span class="choice-cta">Pilih atau Seret File CSV →</span>
+        </div>
+        <div id="btn-demo" class="choice-card" role="button" tabindex="0">
+          <div>
+            <div class="choice-icon">📊</div>
+            <h3>Data Contoh</h3>
+            <p>Muat 48 interval simulasi beban 24 jam untuk melihat evaluasi standar, tabel ringkasan, dan grafik interaktif.</p>
+          </div>
+          <span class="choice-cta">Gunakan Data Contoh →</span>
+        </div>
+      </div>
+      <p id="welcome-err" style="text-align:center;color:#f87171;margin-top:14px;"></p>
+    </section>
+
+    <!-- Main Analysis Workspace -->
+    <div id="workspace" class="is-hidden">
+      <div class="mode-bar">
+        <span id="mode-label" style="font-weight:700;color:#e2e8f0;"></span>
+        <div class="mode-actions">
+          <button type="button" id="switch-csv" class="btn-ghost">📂 Ganti CSV</button>
+          <button type="button" id="switch-demo" class="btn-ghost">📊 Data Contoh</button>
+          <button type="button" id="back-welcome" class="btn-ghost">↩ Menu Awal</button>
+        </div>
+      </div>
+
+      <section class="c">
+        <h2>1. Unggah CSV dan isi data objek</h2>
+        <input type="file" id="f" accept=".csv,.txt">
+        <p id="st"></p>
+        <div class="g">
+          <label>Lokasi<input id="lok"></label>
+          <label>Objek (trafo/mesin)<input id="obj"></label>
+          <label>Teknisi<input id="tek"></label>
+          <label>V nominal L-N (V)<input id="vn" type="number" value="230"></label>
+          <label>Kapasitas (kVA)<input id="kva" type="number" value="200"></label>
+          <label>Arus nominal (A)<input id="in" type="number" value="289"></label>
+        </div>
+      </section>
+      <section class="c">
+        <h2>2. Cocokkan kolom CSV</h2>
+        <p>Periksa pilihan otomatis. Daya harus dalam kW, kVAr, dan kVA.</p>
+        <div class="g" id="map"></div>
+      </section>
+      <section class="c">
+        <h2>3. Evaluasi</h2>
+        <div class="g" id="ev"></div>
+      </section>
+      <section class="c">
+        <h2>4. Ringkasan 6 baris (awal sampai akhir)</h2>
+        <div class="x"><table id="tb"></table></div>
+        <button id="dl">⬇ Unduh Excel</button> <span id="msg"></span>
+      </section>
+      <section class="c">
+        <h2>Grafik interaktif</h2>
+        <p>Arahkan kursor untuk nilai, klik legenda untuk menyembunyikan garis, geser untuk memperbesar rentang waktu.</p>
+        <div class="g">
+          <label>Mulai<input type="range" id="r0" min="0" max="100" value="0"></label>
+          <label>Selesai<input type="range" id="r1" min="0" max="100" value="100"></label>
+        </div>
+        <p id="rl"></p>
+      </section>
+      <section class="g" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))" id="charts"></section>
+    </div>
+  </main>
+
+  <!-- Config & State -->
+  <script defer src="src/config/constants.js"></script>
+  <script defer src="src/state/store.js"></script>
+
+  <!-- Utilities -->
+  <script defer src="src/utils/dom.js"></script>
+  <script defer src="src/utils/number.js"></script>
+  <script defer src="src/utils/date.js"></script>
+  <script defer src="src/utils/excelColumn.js"></script>
+
+  <!-- Services -->
+  <script defer src="src/services/csvParser.js"></script>
+  <script defer src="src/services/sampleData.js"></script>
+  <script defer src="src/services/hourlyAggregator.js"></script>
+  <script defer src="src/services/statistics.js"></script>
+  <script defer src="src/services/evaluator.js"></script>
+  <script defer src="src/services/dataModel.js"></script>
+  <script defer src="src/services/excel/workbookBuilder.js"></script>
+  <script defer src="src/services/excel/workbookPolish.js"></script>
+  <script defer src="src/services/excel/sheetCharts.js"></script>
+
+  <!-- UI & ReactBits Effects -->
+  <script defer src="src/ui/columnMapper.js"></script>
+  <script defer src="src/ui/renderer.js"></script>
+  <script defer src="src/ui/chartConfigs.js"></script>
+  <script defer src="src/ui/chartRenderer.js"></script>
+  <script defer src="src/ui/reactbits.js"></script>
+  <script defer src="src/ui/animations.js"></script>
+
+  <!-- App Entry -->
+  <script defer src="src/main.js"></script>
+</body>
+</html>
