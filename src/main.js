@@ -62,28 +62,48 @@ $('back-welcome').onclick = () => {
 $('f').onchange = e => handleCsvFile(e.target.files[0]);
 ['vn', 'kva', 'in'].forEach(i => ($(i).oninput = render));
 
-$('dl').hidden = true;
+// Download button always enabled for browser & GitHub Pages
+$('dl').hidden = false;
 window.claude?.use('downloads').then(d => {
-  dls = d;
-  if (d) $('dl').hidden = false;
-  else $('msg').textContent = 'Unduhan tidak tersedia di tampilan ini.';
+  if (d) dls = d;
 });
 
 $('dl').onclick = async () => {
+  const btn = $('dl');
+  const msg = $('msg');
+  if (!window.ExcelJS) {
+    msg.textContent = 'Library ExcelJS belum termuat. Periksa koneksi internet lalu muat ulang.';
+    return;
+  }
+  btn.disabled = true;
+  msg.textContent = 'Menyiapkan laporan Excel...';
   try {
-    await dls.save({
-      filename: 'Laporan_MYeBOX.xlsx',
-      data: new Blob([
-        await (() => {
-          const wb = workbook();
-          polish(wb);
-          sheetCharts(wb);
-          return wb;
-        })().xlsx.writeBuffer()
-      ])
+    const wb = workbook();
+    polish(wb);
+    sheetCharts(wb);
+    const buffer = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     });
-    $('msg').textContent = 'File disimpan.';
-  } catch {
-    $('msg').textContent = 'Unduhan dibatalkan atau gagal.';
+    const objName = ($('obj').value || 'MYeBOX').trim().replace(/[^a-zA-Z0-9_-]+/g, '_');
+    const filename = `Laporan_${objName}.xlsx`;
+    if (dls) {
+      await dls.save({ filename, data: blob });
+    } else {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    msg.textContent = `File ${filename} berhasil diunduh.`;
+  } catch (err) {
+    console.error(err);
+    msg.textContent = 'Unduhan dibatalkan atau gagal.';
+  } finally {
+    btn.disabled = false;
   }
 };

@@ -74,13 +74,16 @@
       </div>
 
       <section class="c">
-        <h2>1. Unggah CSV dan isi data objek</h2>
-        <input type="file" id="f" accept=".csv,.txt">
-        <p id="st"></p>
-        <div class="g">
-          <label>Lokasi<input id="lok"></label>
-          <label>Objek (trafo/mesin)<input id="obj"></label>
-          <label>Teknisi<input id="tek"></label>
+        <h2>1. Informasi Objek &amp; Sumber Data CSV</h2>
+        <div class="upload-box">
+          <input type="file" id="f" accept=".csv,.txt">
+          <p id="st"></p>
+        </div>
+        <div class="form-divider">Identitas Laporan &amp; Parameter Nominal</div>
+        <div class="g corp-form">
+          <label>Lokasi Pengukuran<input id="lok" placeholder="Contoh: Panel Utama MDP"></label>
+          <label>Objek (Trafo / Mesin)<input id="obj" placeholder="Contoh: Trafo 1 - 200 kVA"></label>
+          <label>Nama Teknisi<input id="tek" placeholder="Nama penanggung jawab"></label>
           <label>V nominal L-N (V)<input id="vn" type="number" value="230"></label>
           <label>Kapasitas (kVA)<input id="kva" type="number" value="200"></label>
           <label>Arus nominal (A)<input id="in" type="number" value="289"></label>
@@ -98,7 +101,16 @@
       <section class="c">
         <h2>4. Ringkasan 6 baris (awal sampai akhir)</h2>
         <div class="x"><table id="tb"></table></div>
-        <button id="dl">⬇ Unduh Excel</button> <span id="msg"></span>
+        <div class="export-bar">
+          <div class="export-info">
+            <strong>Ekspor Laporan Corporate (.xlsx)</strong>
+            <span>Berisi sheet RINGKASAN, DATA (dengan rumus Excel), KWH_PER_JAM, dan GRAFIK.</span>
+          </div>
+          <div class="export-action">
+            <button type="button" id="dl">⬇ Unduh Laporan Excel</button>
+            <span id="msg" class="export-msg"></span>
+          </div>
+        </div>
       </section>
       <section class="c">
         <h2>Grafik interaktif</h2>
